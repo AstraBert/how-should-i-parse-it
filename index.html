@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>LiteParse - isComplex demo</title>
+        <style>
+            *,
+            *::before,
+            *::after {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+            body {
+                font-family:
+                    system-ui,
+                    -apple-system,
+                    sans-serif;
+                background: #f5f5f5;
+                color: #000;
+                padding: 2rem 1.5rem;
+                max-width: 880px;
+                margin: 0 auto;
+                line-height: 1.5;
+            }
+            h1 {
+                font-size: 1.5rem;
+                margin-bottom: 0.25rem;
+            }
+            h1 .badge {
+                font-family: "IBM Plex Mono", ui-monospace, monospace;
+                font-size: 0.65rem;
+                vertical-align: middle;
+                background: linear-gradient(135deg, #37d7fa, #4b72fe);
+                color: white;
+                padding: 0.15rem 0.5rem;
+                border-radius: 4px;
+                margin-left: 0.5rem;
+            }
+            p.lead {
+                color: #555;
+                margin-bottom: 1.5rem;
+            }
+
+            .drop-zone {
+                border: 2px dashed #ccc;
+                border-radius: 10px;
+                padding: 2rem 1rem;
+                text-align: center;
+                cursor: pointer;
+                background: white;
+                position: relative;
+                transition:
+                    border-color 0.15s,
+                    background 0.15s;
+            }
+            .drop-zone:hover,
+            .drop-zone.dragover {
+                border-color: #4b72fe;
+                background: #f0f0ff;
+            }
+            .drop-zone input[type="file"] {
+                position: absolute;
+                inset: 0;
+                opacity: 0;
+                cursor: pointer;
+            }
+            .drop-zone strong {
+                color: #4b72fe;
+            }
+
+            #status {
+                margin: 1rem 0;
+                font-family: "IBM Plex Mono", ui-monospace, monospace;
+                font-size: 0.85rem;
+                color: #555;
+                min-height: 1.25em;
+            }
+            #clear-btn {
+                display: none;
+                width: 100%;
+                margin-top: 1.5rem;
+                font-family: "IBM Plex Mono", ui-monospace, monospace;
+                font-size: 0.85rem;
+                padding: 0.75rem 1rem;
+                border-radius: 8px;
+                border: 1px solid #e7e7e7;
+                background: white;
+                color: #555;
+                cursor: pointer;
+                transition:
+                    background 0.15s,
+                    color 0.15s,
+                    border-color 0.15s;
+            }
+            #clear-btn:hover {
+                background: #f5f5f5;
+                color: #000;
+                border-color: #ccc;
+            }
+            #clear-btn.visible {
+                display: block;
+            }
+            #status.loading {
+                color: #4b72fe;
+            }
+            #status.success {
+                color: #16a34a;
+            }
+            #status.error {
+                color: #dc2626;
+            }
+
+            .summary {
+                display: none;
+                gap: 1rem;
+                margin-bottom: 1rem;
+                flex-wrap: wrap;
+            }
+            .summary.visible {
+                display: flex;
+            }
+            .card {
+                flex: 1 1 140px;
+                background: white;
+                border: 1px solid #e7e7e7;
+                border-radius: 8px;
+                padding: 0.75rem 1rem;
+            }
+            .card .label {
+                font-family: "IBM Plex Mono", ui-monospace, monospace;
+                font-size: 0.7rem;
+                color: #737373;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+            }
+            .card .value {
+                font-size: 1.4rem;
+                font-weight: 600;
+                margin-top: 0.25rem;
+            }
+            .card.ocr-yes .value {
+                color: #dc2626;
+            }
+            .card.ocr-no .value {
+                color: #16a34a;
+            }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-family: "IBM Plex Mono", ui-monospace, monospace;
+                font-size: 0.8rem;
+                background: white;
+                border: 1px solid #e7e7e7;
+                border-radius: 8px;
+                overflow: hidden;
+                display: none;
+            }
+            table.visible {
+                display: table;
+            }
+            th,
+            td {
+                padding: 0.5rem 0.75rem;
+                text-align: left;
+                border-bottom: 1px solid #f0f0f0;
+            }
+            th {
+                background: #fafafa;
+                font-weight: 600;
+                color: #555;
+                font-size: 0.7rem;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+            }
+            tr:last-child td {
+                border-bottom: none;
+            }
+            td.needs-ocr {
+                color: #dc2626;
+                font-weight: 600;
+            }
+            td.no-ocr {
+                color: #16a34a;
+                font-weight: 600;
+            }
+            .reasons {
+                color: #737373;
+                font-size: 0.75rem;
+            }
+            .reason-pill {
+                display: inline-block;
+                background: #fff0e0;
+                color: #c2410c;
+                border-radius: 10px;
+                padding: 0.05rem 0.5rem;
+                margin-right: 0.25rem;
+                font-size: 0.7rem;
+            }
+
+            details {
+                margin-top: 1.5rem;
+                background: white;
+                border: 1px solid #e7e7e7;
+                border-radius: 8px;
+                padding: 0.75rem 1rem;
+            }
+
+            /* Recommendation panel */
+            .recommend {
+                display: none;
+                margin-top: 1.5rem;
+                background: white;
+                border: 1px solid #e7e7e7;
+                border-left: 4px solid #4b72fe;
+                border-radius: 8px;
+                padding: 1rem 1.25rem;
+            }
+            .recommend.visible {
+                display: block;
+            }
+            .recommend.needs-ocr {
+                border-left-color: #c2410c;
+                background: #fff8f3;
+            }
+            .recommend h2 {
+                font-size: 1rem;
+                margin-bottom: 0.4rem;
+            }
+            .recommend p {
+                font-size: 0.9rem;
+                color: #444;
+                margin-bottom: 0.75rem;
+            }
+            .recommend p:last-child {
+                margin-bottom: 0;
+            }
+            .recommend .actions {
+                display: flex;
+                gap: 0.5rem;
+                flex-wrap: wrap;
+                align-items: center;
+            }
+            .btn {
+                display: inline-block;
+                font-family: "IBM Plex Mono", ui-monospace, monospace;
+                font-size: 0.8rem;
+                padding: 0.45rem 0.85rem;
+                border-radius: 6px;
+                border: 1px solid #e7e7e7;
+                background: white;
+                color: #000;
+                cursor: pointer;
+                text-decoration: none;
+                transition:
+                    background 0.15s,
+                    border-color 0.15s;
+            }
+            .btn:hover {
+                background: #f5f5f5;
+            }
+            .btn-primary {
+                background: linear-gradient(135deg, #37d7fa, #4b72fe);
+                color: white;
+                border-color: transparent;
+            }
+            .btn-primary:hover {
+                opacity: 0.92;
+                background: linear-gradient(135deg, #37d7fa, #4b72fe);
+            }
+            .btn-warn {
+                background: linear-gradient(135deg, #ff8705, #ff8df2);
+                color: white;
+                border-color: transparent;
+            }
+            .btn-warn:hover {
+                opacity: 0.92;
+            }
+            .recommend select {
+                font-family: "IBM Plex Mono", ui-monospace, monospace;
+                font-size: 0.8rem;
+                padding: 0.4rem 0.5rem;
+                border: 1px solid #e7e7e7;
+                border-radius: 6px;
+                background: white;
+            }
+            #parse-output-container {
+                display: none;
+                margin-top: 1rem;
+            }
+            #parse-output-container.visible {
+                display: block;
+            }
+            #parse-output {
+                background: #000;
+                color: #e0e0e0;
+                font-family: "IBM Plex Mono", ui-monospace, monospace;
+                font-size: 0.75rem;
+                line-height: 1.5;
+                padding: 1rem;
+                border-radius: 6px;
+                overflow: auto;
+                max-height: 420px;
+                white-space: pre-wrap;
+                word-break: break-word;
+            }
+            #parse-status {
+                font-family: "IBM Plex Mono", ui-monospace, monospace;
+                font-size: 0.8rem;
+                color: #555;
+                margin-top: 0.5rem;
+            }
+            #parse-status.loading {
+                color: #4b72fe;
+            }
+            #parse-status.error {
+                color: #dc2626;
+            }
+            #parse-status.success {
+                color: #16a34a;
+            }
+            details summary {
+                cursor: pointer;
+                font-family: "IBM Plex Mono", ui-monospace, monospace;
+                font-size: 0.8rem;
+                color: #555;
+            }
+            pre {
+                margin-top: 0.75rem;
+                background: #000;
+                color: #e0e0e0;
+                font-family: "IBM Plex Mono", ui-monospace, monospace;
+                font-size: 0.75rem;
+                padding: 1rem;
+                border-radius: 6px;
+                overflow: auto;
+                max-height: 400px;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>How Should I Parse It?<span class="badge">WASM</span></h1>
+        <p class="lead">
+            Get a sense of how complex your PDFs are and whether you should
+            parse them with advanced OCR and agentic tools or euristics could be
+            enough.
+        </p>
+
+        <div class="drop-zone" id="drop-zone">
+            <input type="file" id="pdf-input" accept=".pdf" />
+            <div>Drop a PDF here or <strong>click to browse</strong></div>
+        </div>
+
+        <div id="status"></div>
+
+        <div class="summary" id="summary">
+            <div class="card">
+                <div class="label">Pages</div>
+                <div class="value" id="card-pages">&mdash;</div>
+            </div>
+            <div class="card" id="card-ocr">
+                <div class="label">Needs OCR</div>
+                <div class="value" id="card-ocr-value">&mdash;</div>
+            </div>
+            <div class="card">
+                <div class="label">Elapsed</div>
+                <div class="value" id="card-elapsed">&mdash;</div>
+            </div>
+        </div>
+
+        <table id="results-table">
+            <thead>
+                <tr>
+                    <th>Page</th>
+                    <th>Needs OCR</th>
+                    <th>Text len</th>
+                    <th>Text cov.</th>
+                    <th>Image cov.</th>
+                    <th>Reasons</th>
+                </tr>
+            </thead>
+            <tbody id="results-body"></tbody>
+        </table>
+
+        <div class="recommend" id="recommend">
+            <h2 id="recommend-title"></h2>
+            <p id="recommend-body"></p>
+            <div class="actions" id="recommend-actions"></div>
+            <div id="parse-status"></div>
+            <div id="parse-output-container">
+                <pre id="parse-output"></pre>
+            </div>
+        </div>
+
+        <details id="raw-details" style="display: none">
+            <summary>Raw JSON</summary>
+            <pre id="raw-json"></pre>
+        </details>
+
+        <button
+            id="clear-btn"
+            type="button"
+            title="Clear loaded document and results"
+        >
+            Clear loaded document
+        </button>
+
+        <script type="module">
+            const status = document.getElementById("status");
+            const dropZone = document.getElementById("drop-zone");
+            const fileInput = document.getElementById("pdf-input");
+            const summary = document.getElementById("summary");
+            const cardPages = document.getElementById("card-pages");
+            const cardOcr = document.getElementById("card-ocr");
+            const cardOcrVal = document.getElementById("card-ocr-value");
+            const cardElapsed = document.getElementById("card-elapsed");
+            const table = document.getElementById("results-table");
+            const tbody = document.getElementById("results-body");
+            const rawDetails = document.getElementById("raw-details");
+            const rawJson = document.getElementById("raw-json");
+            const clearBtn = document.getElementById("clear-btn");
+
+            function setStatus(msg, type) {
+                status.textContent = msg;
+                status.className = type || "";
+            }
+
+            // --- Load WASM from CDN ---
+            setStatus("Loading WASM module...", "loading");
+            let LiteParse;
+            try {
+                const mod =
+                    await import("https://cdn.jsdelivr.net/npm/@llamaindex/liteparse-wasm@2.2.1/pkg/liteparse_wasm.js");
+                await mod.default(
+                    "https://cdn.jsdelivr.net/npm/@llamaindex/liteparse-wasm@2.2.1/pkg/liteparse_wasm_bg.wasm",
+                );
+                LiteParse = mod.LiteParse;
+                setStatus("Ready. Drop a PDF to inspect.", "success");
+            } catch (err) {
+                setStatus(
+                    "Failed to load WASM module: " + err.message,
+                    "error",
+                );
+                console.error(err);
+            }
+
+            // --- File pickup ---
+            dropZone.addEventListener("dragover", (e) => {
+                e.preventDefault();
+                dropZone.classList.add("dragover");
+            });
+            dropZone.addEventListener("dragleave", () => {
+                dropZone.classList.remove("dragover");
+            });
+            dropZone.addEventListener("drop", (e) => {
+                e.preventDefault();
+                dropZone.classList.remove("dragover");
+                const file = e.dataTransfer.files[0];
+                if (file && file.type === "application/pdf") {
+                    runIsComplex(file);
+                } else {
+                    setStatus("Please drop a PDF file.", "error");
+                }
+            });
+            fileInput.addEventListener("change", (e) => {
+                const file = e.target.files[0];
+                if (file) runIsComplex(file);
+            });
+
+            // Keep the loaded PDF bytes around so the user can parse it after analysis.
+            let currentBytes = null;
+
+            // --- The actual isComplex call ---
+            async function runIsComplex(file) {
+                if (!LiteParse) {
+                    setStatus("WASM module not loaded yet.", "error");
+                    return;
+                }
+                setStatus(`Analyzing "${file.name}"...`, "loading");
+
+                const bytes = new Uint8Array(await file.arrayBuffer());
+                currentBytes = bytes;
+                const parser = new LiteParse({
+                    quiet: true,
+                    outputFormat: "markdown",
+                });
+
+                const t0 = performance.now();
+                let stats;
+                try {
+                    stats = await parser.isComplex(bytes);
+                } catch (err) {
+                    setStatus("isComplex error: " + err.toString(), "error");
+                    console.error(err);
+                    return;
+                }
+                const elapsed = (performance.now() - t0) / 1000;
+
+                renderResults(stats, elapsed);
+                setStatus(
+                    `Analyzed ${stats.length} page(s) in ${elapsed.toFixed(2)}s`,
+                    "success",
+                );
+                clearBtn.classList.add("visible");
+            }
+
+            // --- Clear everything: file, analysis, parse output ---
+            function clearAll() {
+                currentBytes = null;
+                fileInput.value = "";
+
+                // Summary cards
+                cardPages.textContent = "\u2014";
+                cardOcrVal.textContent = "\u2014";
+                cardOcr.classList.remove("ocr-yes", "ocr-no");
+                cardElapsed.textContent = "\u2014";
+                summary.classList.remove("visible");
+
+                // Table
+                tbody.innerHTML = "";
+                table.classList.remove("visible");
+
+                // Raw JSON
+                rawJson.textContent = "";
+                rawDetails.style.display = "none";
+
+                // Recommendation + parse output
+                recommend.classList.remove("visible", "needs-ocr");
+                recommendTitle.textContent = "";
+                recommendBody.innerHTML = "";
+                recommendActions.innerHTML = "";
+                resetParseUi();
+
+                clearBtn.classList.remove("visible");
+                setStatus("Ready. Drop a PDF to inspect.", "success");
+            }
+
+            clearBtn.addEventListener("click", clearAll);
+
+            function renderResults(stats, elapsed) {
+                const needsOcrCount = stats.filter((s) => s.needsOcr).length;
+
+                cardPages.textContent = stats.length;
+                cardOcrVal.textContent = `${needsOcrCount} / ${stats.length}`;
+                cardOcr.classList.toggle("ocr-yes", needsOcrCount > 0);
+                cardOcr.classList.toggle("ocr-no", needsOcrCount === 0);
+                cardElapsed.textContent = `${elapsed.toFixed(2)}s`;
+                summary.classList.add("visible");
+
+                tbody.innerHTML = stats
+                    .map(
+                        (s) => `
+        <tr>
+          <td>${s.pageNumber}</td>
+          <td class="${s.needsOcr ? "needs-ocr" : "no-ocr"}">${s.needsOcr ? "yes" : "no"}</td>
+          <td>${s.textLength.toLocaleString()}</td>
+          <td>${(s.textCoverage * 100).toFixed(1)}%</td>
+          <td>${(s.imageCoverage * 100).toFixed(1)}%</td>
+          <td class="reasons">
+            ${(s.reasons || []).map((r) => `<span class="reason-pill">${r}</span>`).join("") || "&mdash;"}
+          </td>
+        </tr>
+      `,
+                    )
+                    .join("");
+                table.classList.add("visible");
+
+                rawJson.textContent = JSON.stringify(stats, null, 2);
+                rawDetails.style.display = "block";
+
+                renderRecommendation(needsOcrCount, stats.length);
+            }
+
+            // --- Recommendation panel ---
+            const recommend = document.getElementById("recommend");
+            const recommendTitle = document.getElementById("recommend-title");
+            const recommendBody = document.getElementById("recommend-body");
+            const recommendActions =
+                document.getElementById("recommend-actions");
+            const parseStatus = document.getElementById("parse-status");
+            const parseOutputContainer = document.getElementById(
+                "parse-output-container",
+            );
+            const parseOutput = document.getElementById("parse-output");
+
+            function resetParseUi() {
+                parseStatus.textContent = "";
+                parseStatus.className = "";
+                parseOutput.textContent = "";
+                parseOutputContainer.classList.remove("visible");
+            }
+
+            function renderRecommendation(needsOcrCount, totalPages) {
+                resetParseUi();
+                recommend.classList.remove("needs-ocr");
+                recommendActions.innerHTML = "";
+
+                if (needsOcrCount > 0) {
+                    recommend.classList.add("needs-ocr");
+                    recommendTitle.textContent = `Recommended: use a heavier parser (${needsOcrCount}/${totalPages} pages need OCR)`;
+                    recommendBody.innerHTML =
+                        `Some pages don't have a usable text layer &mdash; they're scans, images, or otherwise complex. ` +
+                        `LiteParse-in-the-browser will struggle here. Send this file to a hosted parser with OCR and layout models, ` +
+                        `such as <strong>LlamaParse</strong>.`;
+                    const a = document.createElement("a");
+                    a.href = "https://cloud.llamaindex.ai";
+                    a.target = "_blank";
+                    a.rel = "noopener";
+                    a.className = "btn btn-warn";
+                    a.textContent = "Open LlamaParse \u2197";
+                    recommendActions.appendChild(a);
+
+                    // Still allow the user to try in-browser if they want.
+                    const tryBtn = document.createElement("button");
+                    tryBtn.className = "btn";
+                    tryBtn.textContent = "Try LiteParse anyway";
+                    tryBtn.addEventListener("click", () => runLiteParse());
+                    recommendActions.appendChild(tryBtn);
+                } else {
+                    recommendTitle.textContent =
+                        "Recommended: parse in-browser with LiteParse";
+                    recommendBody.innerHTML =
+                        `Every page has a usable text layer. You can parse this PDF locally &mdash; ` +
+                        `no server, no upload, no OCR needed.`;
+
+                    const select = document.createElement("select");
+                    select.id = "parse-format";
+                    for (const [v, label] of [
+                        ["markdown", "Markdown"],
+                        ["text", "Plain Text"],
+                        ["json", "JSON"],
+                    ]) {
+                        const opt = document.createElement("option");
+                        opt.value = v;
+                        opt.textContent = label;
+                        select.appendChild(opt);
+                    }
+                    recommendActions.appendChild(select);
+
+                    const parseBtn = document.createElement("button");
+                    parseBtn.className = "btn btn-primary";
+                    parseBtn.textContent = "Parse with LiteParse";
+                    parseBtn.addEventListener("click", () =>
+                        runLiteParse(select.value),
+                    );
+                    recommendActions.appendChild(parseBtn);
+                }
+
+                recommend.classList.add("visible");
+            }
+
+            // --- In-browser parse using the same LiteParse instance ---
+            async function runLiteParse(format) {
+                if (!LiteParse) {
+                    parseStatus.textContent = "WASM module not loaded yet.";
+                    parseStatus.className = "error";
+                    return;
+                }
+                if (!currentBytes) {
+                    parseStatus.textContent = "No file loaded.";
+                    parseStatus.className = "error";
+                    return;
+                }
+                const fmt =
+                    format ||
+                    document.getElementById("parse-format")?.value ||
+                    "markdown";
+                parseStatus.textContent = `Parsing as ${fmt}...`;
+                parseStatus.className = "loading";
+                parseOutputContainer.classList.remove("visible");
+
+                try {
+                    const parser = new LiteParse({
+                        outputFormat: fmt,
+                        ocrEnabled: false,
+                        quiet: true,
+                    });
+                    const t0 = performance.now();
+                    const result = await parser.parse(currentBytes);
+                    const elapsed = (performance.now() - t0) / 1000;
+
+                    if (fmt === "json") {
+                        parseOutput.textContent = JSON.stringify(
+                            result,
+                            null,
+                            2,
+                        );
+                    } else {
+                        parseOutput.textContent = result.text || "";
+                    }
+                    parseOutputContainer.classList.add("visible");
+                    parseStatus.textContent = `Parsed ${result.pages.length} page(s) in ${elapsed.toFixed(2)}s`;
+                    parseStatus.className = "success";
+                } catch (err) {
+                    parseStatus.textContent = "Parse error: " + err.toString();
+                    parseStatus.className = "error";
+                    console.error(err);
+                }
+            }
+        </script>
+    </body>
+</html>
